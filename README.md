@@ -49,7 +49,17 @@ make release        # build/BoDial-$(VERSION).zip (Developer ID signed, hardened
 make CODESIGN_IDENTITY=-
 ```
 
-Ad-hoc works fine for running locally, but the signature changes every rebuild — macOS treats each build as a new app and re-prompts for TCC grants. For stable grants across rebuilds, create a one-off self-signed cert named `BoDial` in Keychain Access (**Keychain Access → Certificate Assistant → Create a Certificate**, identity type = Code Signing, self-signed) and the default just works.
+### Code signing
+
+BoDial requires Accessibility and Input Monitoring permissions, which are managed by macOS's TCC (Transparency, Consent, and Control) subsystem. TCC identifies apps by their code signature — without one, it has nothing to match a permission grant against. An unsigned `.app` will appear in System Settings → Privacy & Security, and you can toggle the permission on, but it never actually takes effect: the app will keep prompting on every launch.
+
+The Makefile signs the app as part of every build (the build will fail if the signing identity is missing). It defaults to a self-signed certificate named `BoDial`. Create it once in Keychain Access:
+
+1. Open **Keychain Access** → **Certificate Assistant** → **Create a Certificate…**
+2. Name: `BoDial`, Identity Type: **Self-Signed Root**, Certificate Type: **Code Signing**
+3. Click **Create**
+
+After that, `make` will sign the app automatically. Using a stable named certificate (rather than ad-hoc signing with `make CODESIGN_IDENTITY="-"`) keeps the signature consistent across rebuilds, so TCC continues to recognize the app and you won't have to re-grant permissions each time.
 
 `make release` expects a Developer ID Application certificate in your keychain. Override the identity via `DEVID_IDENTITY="Developer ID Application: Your Name (TEAMID)"` if yours is different.
 
