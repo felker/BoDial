@@ -68,6 +68,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem.menu = buildMenu()
 
+        // Listen for a second launch attempt so we can pop the menu open.
+        // This lets users access settings even when the icon is hidden.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(bringUpMenu),
+            name: NSNotification.Name(bringUpNotificationName), object: nil)
+
         // Start device monitoring — seizes the dial and synthesizes
         // scroll events from its raw HID reports.
         deviceMonitor.start()
@@ -225,6 +231,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             statusMenuItem.title = "BoDial: Not connected"
         }
+    }
+
+    @objc private func bringUpMenu(_ note: Notification) {
+        statusItem.button?.performClick(nil)
     }
 
     @objc private func quitApp() {
