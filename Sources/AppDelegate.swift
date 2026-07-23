@@ -68,6 +68,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem.menu = buildMenu()
 
+        // Listen for a second launch attempt so we can pop the menu open.
+        // This lets users access settings even when the icon is hidden.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(bringUpMenu),
+            name: NSNotification.Name(bringUpNotificationName), object: nil)
+
         // Start device monitoring — seizes the dial and synthesizes
         // scroll events from its raw HID reports.
         deviceMonitor.start()
@@ -225,6 +231,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             statusMenuItem.title = "BoDial: Not connected"
         }
+    }
+
+    @objc private func bringUpMenu(_ note: Notification) {
+        log.notice("bringUpMenu: notification received")
+        if let button = statusItem.button {
+            log.notice("bringUpMenu: button exists, calling performClick")
+            button.performClick(nil)
+        } else {
+            log.warning("bringUpMenu: statusItem.button is nil")
+        }
+    }
+
+    // Called by Launch Services when the user re-launches an already-running app
+    // (e.g. via Spotlight or Finder). For installed apps in /Applications, macOS
+    // won't start a second process — it calls this instead.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        log.notice("applicationShouldHandleReopen: popping menu")
+        statusItem.button?.performClick(nil)
+        return false
     }
 
     @objc private func quitApp() {
